@@ -2,9 +2,8 @@
  * DeletionManager - Safe deletion workflows for Bluesky content
  *
  * Provides controlled deletion of content from Bluesky with:
- * - Confirmation workflows
+ * - Rejection of pending confirmation and unsupported backup requests
  * - Batch processing with progress tracking
- * - Automatic backup creation
  * - Graceful error handling
  * - AT-URI parsing and validation
  *
@@ -19,13 +18,13 @@ import type { ContentItem, ContentType } from '../models/index.js';
  * Options for deletion operations
  */
 export interface DeletionOptions {
-  /** Require confirmation before deletion */
+  /** Reject deletion until the caller confirms externally and sets this to false */
   confirmationRequired?: boolean;
-  /** Delete from remote Bluesky server (not just local) */
+  /** Delete from remote Bluesky server; false performs no deletion */
   deleteFromRemote?: boolean;
-  /** Create backup before deletion */
+  /** Unsupported: true rejects before deletion; create and save backups externally */
   createBackup?: boolean;
-  /** Optional name for the backup */
+  /** Reserved for backup integration; currently unused */
   backupName?: string;
 }
 
@@ -39,7 +38,7 @@ export interface DeletionResult {
   failed: number;
   /** Array of errors encountered */
   errors: Array<{ uri: string; error: string }>;
-  /** ID of backup created (if createBackup was true) */
+  /** Reserved for backup integration; currently never set */
   backupId?: string;
 }
 
@@ -57,7 +56,7 @@ export interface ParsedAtUri {
 
 /**
  * Custom error for validation failures
- * @deprecated Use ValidationError from 'skymarshal-core/errors' instead
+ * @deprecated Use SkymarshalValidationError from '@skymarshal/sdk' instead
  */
 export class ValidationError extends Error {
   constructor(message: string) {
@@ -68,7 +67,7 @@ export class ValidationError extends Error {
 
 /**
  * Custom error for network failures
- * @deprecated Use NetworkError from 'skymarshal-core/errors' instead
+ * @deprecated Use SkymarshalNetworkError from '@skymarshal/sdk' instead
  */
 export class NetworkError extends Error {
   constructor(
@@ -83,8 +82,8 @@ export class NetworkError extends Error {
 /**
  * Deletion Manager
  *
- * Handles safe deletion of content from local and remote storage.
- * Supports batch operations, progress tracking, and automatic backups.
+ * Handles remote deletion with batch operations and progress tracking.
+ * Confirmation and backup creation must be handled by the caller.
  *
  * @example
  * ```ts
@@ -93,9 +92,10 @@ export class NetworkError extends Error {
  *
  * const deletion = new DeletionManager(auth);
  *
- * // Delete single item with backup
+ * // After confirmation and saving any required backup externally
  * const result = await deletion.safeDelete(uri, {
- *   createBackup: true,
+ *   confirmationRequired: false,
+ *   createBackup: false,
  *   deleteFromRemote: true
  * });
  *
@@ -192,7 +192,7 @@ export class DeletionManager {
   /**
    * Delete multiple items from remote server with progress tracking
    *
-   * Processes deletions in chunks for better performance.
+   * Processes deletions sequentially without confirmation or automatic backup.
    * Calls progress callback after each item.
    *
    * @param uris - Array of AT-URIs to delete
@@ -247,29 +247,35 @@ export class DeletionManager {
   }
 
   /**
-   * Safe deletion workflow with confirmation and backup options
+   * Delete only when no confirmation or automatic backup is requested
    *
-   * This is the main entry point for deletion operations. It handles:
-   * 1. Confirmation requirement (returns pending state if needed)
-   * 2. Backup creation (if requested)
-   * 3. Remote deletion (if requested)
+   * The caller must obtain confirmation and save any required backup externally.
+   * Pending confirmation and unsupported backup requests reject before deletion.
    *
    * @param uri - AT-URI of the item to delete
    * @param options - Deletion options
    * @returns Deletion result
+   * @throws ValidationError if confirmationRequired or createBackup is true
    *
    * @example
    * ```ts
-   * // Delete from remote with backup
+   * // After confirmation and saving any required backup externally
    * await safeDelete(uri, {
-   *   createBackup: true,
-   *   backupName: 'Before deletion',
+   *   confirmationRequired: false,
+   *   createBackup: false,
    *   deleteFromRemote: true
    * })
    * ```
    */
   async safeDelete(uri: string, options: DeletionOptions = {}): Promise<DeletionResult> {
-    const { confirmationRequired = false, deleteFromRemote = true } = options;
+    const { confirmationRequired = false, createBackup = false, deleteFromRemote = true } = options;
+
+    if (confirmationRequired) {
+      throw new ValidationError('Confirmation is required before deletion; confirm externally and set confirmationRequired to false');
+    }
+    if (createBackup) {
+      throw new ValidationError('Automatic backup creation is not supported; create and save a backup externally before deletion');
+    }
 
     const result: DeletionResult = {
       success: 0,
@@ -277,18 +283,7 @@ export class DeletionManager {
       errors: [],
     };
 
-    // Step 1: If confirmation required, this method should be called again after user confirms
-    // For now, we'll assume confirmation is handled by the UI layer
-    if (confirmationRequired) {
-      // In a real implementation, this would return a pending state
-      // and the UI would call safeDelete again without confirmationRequired
-      console.warn('Confirmation required - UI should handle this before calling safeDelete');
-    }
-
-    // Note: Backup creation would require access to a backup service
-    // This is left for the implementation layer to handle separately
-
-    // Step 2: Delete from remote if requested
+    // Delete from remote if requested
     if (deleteFromRemote) {
       try {
         await this.deleteFromRemote(uri);

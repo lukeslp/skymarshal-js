@@ -1,6 +1,6 @@
 # Error Quick Reference
 
-Fast lookup for skymarshal-core error handling.
+Fast lookup for @skymarshal/sdk error handling.
 
 ## Import
 
@@ -16,7 +16,7 @@ import {
   TimeoutError,
   ServerError,
   isRetryableError,
-} from 'skymarshal-core';
+} from '@skymarshal/sdk';
 ```
 
 ## Error Matrix

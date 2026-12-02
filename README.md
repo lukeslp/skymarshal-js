@@ -1,16 +1,11 @@
 # skymarshal
 
-**Bluesky/AT Protocol toolkit for TypeScript/JavaScript**
-
-Authentication, content management, network analysis, chat/DMs, notifications, profile management, posts, lists, feeds, media uploads, bot detection, backup, and sentiment analysis.
-
-[![npm version](https://badge.fury.io/js/skymarshal.svg)](https://www.npmjs.com/package/skymarshal)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+I use this TypeScript/JavaScript toolkit to work with Bluesky and the AT Protocol. It includes authentication, content management, network analysis, chat/DMs, notifications, profiles, media uploads, bot detection, repository export, and sentiment analysis.
 
 ## Installation
 
 ```bash
-npm install skymarshal @atproto/api
+npm install @skymarshal/sdk @atproto/api
 ```
 
 ## Quick Start
@@ -29,7 +24,7 @@ import {
   MediaManager,
   AnalyticsManager,
   SearchManager,
-} from 'skymarshal';
+} from '@skymarshal/sdk';
 
 // Authenticate
 const auth = new AuthManager();
@@ -139,7 +134,7 @@ const suspicious = batchResults.filter(a => a.botScore > 0.5);
 Fetch and analyze post threads with built-in caching:
 
 ```typescript
-import { fetchThread, flattenThread, PostCache, countThreadPosts } from 'skymarshal/threads';
+import { fetchThread, flattenThread, PostCache, countThreadPosts } from '@skymarshal/sdk/threads';
 
 // Thread fetching with cache (5-minute TTL)
 const thread = await fetchThread(auth.agent, 'at://did:plc:xyz/app.bsky.feed.post/abc');
@@ -149,11 +144,11 @@ const allPosts = flattenThread(thread);
 console.log(`Thread contains ${countThreadPosts(thread)} posts`);
 
 // Get unique participants
-import { getThreadAuthors } from 'skymarshal/threads';
+import { getThreadAuthors } from '@skymarshal/sdk/threads';
 const participants = getThreadAuthors(thread);
 
 // Parse Bluesky URLs
-import { parsePostUrl, resolvePostUrl } from 'skymarshal/threads';
+import { parsePostUrl, resolvePostUrl } from '@skymarshal/sdk/threads';
 const { handle, postId } = parsePostUrl('https://bsky.app/profile/user.bsky.social/post/abc123');
 const atUri = await resolvePostUrl(auth.agent, 'https://bsky.app/profile/user.bsky.social/post/abc123');
 ```
@@ -171,7 +166,7 @@ import {
   isLikelyBot,
   getCleanupPriority,
   classifyPostType,
-} from 'skymarshal/analytics-utils';
+} from '@skymarshal/sdk/analytics-utils';
 
 // Engagement scoring (weighted: likes 1×, reposts 3×, replies 2×, quotes 4×)
 const score = calculateEngagementScore({
@@ -210,7 +205,7 @@ import {
   averageClustering,
   computeGraphMetrics,
   orbitTier,
-} from 'skymarshal/graph';
+} from '@skymarshal/sdk/graph';
 
 // Build graph from followers/following
 const nodes = followers.map(f => ({ id: f.did, handle: f.handle }));
@@ -238,7 +233,7 @@ const tier = orbitTier(connectionCount);
 TTL-based caching with intelligent refresh:
 
 ```typescript
-import { EngagementManager } from 'skymarshal/engagement';
+import { EngagementManager } from '@skymarshal/sdk/engagement';
 
 const em = new EngagementManager(auth.agent, {
   // Dynamic TTL based on content age:
@@ -261,34 +256,35 @@ console.log(`Cache hit rate: ${(stats.hitRate * 100).toFixed(1)}%`);
 
 ### Deletion Manager
 
-Safe deletion workflows with backup support:
+Remote deletion with previews and progress tracking. I handle confirmation and save any required backup before calling these methods:
 
 ```typescript
-import { DeletionManager } from 'skymarshal/deletion';
+import { DeletionManager } from '@skymarshal/sdk/deletion';
 
-const dm = new DeletionManager(auth.agent);
+const dm = new DeletionManager(auth);
 
-// Preview deletion (dry run)
-const preview = await dm.previewDeletion(postUri);
-console.log(`Will delete: ${preview.uri}`);
+// Preview content items without deleting
+const preview = dm.previewDeletion(items);
+console.log(`Will delete ${preview.count} items (${preview.breakdown.posts} posts)`);
 
-// Safe delete with options
+// Only after confirmation and saving any required backup externally
 await dm.safeDelete(postUri, {
-  confirmationRequired: true,
+  confirmationRequired: false,
   deleteFromRemote: true,
-  createBackup: true,
+  createBackup: false,
 });
 
-// Batch delete with progress tracking
-const result = await dm.batchDelete(postUris, {
-  onProgress: (completed, total) => console.log(`${completed}/${total}`)
+// Batch deletion calls the remote API directly, with no confirmation or backup
+const result = await dm.batchDelete(postUris, (progress) => {
+  console.log(`${Math.round(progress * 100)}% complete`);
 });
 console.log(`Deleted: ${result.success}, Failed: ${result.failed}`);
 
-// Parse AT-URIs
-import { parseAtUri } from 'skymarshal/deletion';
-const { repo, collection, rkey } = parseAtUri('at://did:plc:xyz/app.bsky.feed.post/abc');
+// Parse AT-URIs through the manager
+const { repo, collection, rkey } = dm.parseAtUri('at://did:plc:xyz/app.bsky.feed.post/abc');
 ```
+
+`safeDelete()` rejects with `ValidationError` before deletion if `confirmationRequired` or `createBackup` is true. It does not show a confirmation dialog, create a backup, or return a backup ID. The default options still delete remotely; `deleteFromRemote: false` performs no deletion.
 
 ## Managers
 
@@ -307,7 +303,7 @@ const { repo, collection, rkey } = parseAtUri('at://did:plc:xyz/app.bsky.feed.po
 | **AnalyticsManager** | Bot detection, engagement analysis, dead thread detection |
 | **SearchManager** | Keyword search with operators (`"exact"`, `-exclude`, `+required`) |
 | **EngagementManager** | TTL-based engagement caching with age-aware expiry (v2.2.0) |
-| **DeletionManager** | Safe deletion workflows with backup and confirmation (v2.2.0) |
+| **DeletionManager** | Remote deletion, previews, and progress; confirmation and backup handled externally |
 
 ## Services
 
@@ -327,7 +323,7 @@ The VisionService provides image analysis and alt text generation using vision-c
 Stream real-time posts, likes, follows, and other events from the Bluesky network:
 
 ```typescript
-import { JetstreamService } from 'skymarshal/jetstream';
+import { JetstreamService } from '@skymarshal/sdk/jetstream';
 
 const jetstream = new JetstreamService({
   wantedCollections: ['app.bsky.feed.post', 'app.bsky.feed.like'],
@@ -403,7 +399,7 @@ See [JETSTREAM_USAGE.md](src/services/JETSTREAM_USAGE.md) for complete documenta
 ### Engagement Scoring
 
 ```typescript
-import { calculateEngagementScore, getEngagementPreset } from 'skymarshal';
+import { calculateEngagementScore, getEngagementPreset } from '@skymarshal/sdk';
 
 // Score formula: likes + (2 × reposts) + (2.5 × replies)
 const score = calculateEngagementScore(post);
@@ -419,32 +415,53 @@ Import only what you need for smaller bundle sizes:
 
 ```typescript
 // Managers
-import { AuthManager } from 'skymarshal/auth';
-import { ContentManager } from 'skymarshal/content';
-import { NetworkManager } from 'skymarshal/network';
-import { EngagementManager } from 'skymarshal/engagement';
-import { DeletionManager } from 'skymarshal/deletion';
+import { AuthManager } from '@skymarshal/sdk/auth';
+import { ContentManager } from '@skymarshal/sdk/content';
+import { NetworkManager } from '@skymarshal/sdk/network';
+import { EngagementManager } from '@skymarshal/sdk/engagement';
+import { DeletionManager } from '@skymarshal/sdk/deletion';
 
 // Services
-import { VisionService } from 'skymarshal/vision';
-import { BackupService } from 'skymarshal/backup';
-import { SentimentService } from 'skymarshal/sentiment';
-import { JetstreamService } from 'skymarshal/jetstream';
+import { VisionService } from '@skymarshal/sdk/vision';
+import { BackupService } from '@skymarshal/sdk/backup';
+import { SentimentService } from '@skymarshal/sdk/sentiment';
+import { JetstreamService } from '@skymarshal/sdk/jetstream';
 
 // Utilities (v2.2.0)
-import { fetchThread, PostCache, flattenThread } from 'skymarshal/threads';
-import { degreeCentrality, calculatePageRank, detectCommunities } from 'skymarshal/graph';
-import { calculateEngagementScore, isLikelyBot, classifyPostType } from 'skymarshal/analytics-utils';
+import { fetchThread, PostCache, flattenThread } from '@skymarshal/sdk/threads';
+import { degreeCentrality, calculatePageRank, detectCommunities } from '@skymarshal/sdk/graph';
+import { calculateEngagementScore, isLikelyBot, classifyPostType } from '@skymarshal/sdk/analytics-utils';
 
 // Database (browser IndexedDB)
-import { IndexedDBProvider } from 'skymarshal/database';
+import { IndexedDBProvider } from '@skymarshal/sdk/database';
 
 // Validation
-import { isValidAtUri, isValidHandle, validatePostText } from 'skymarshal/validation';
+import { isValidAtUri, isValidHandle, validatePostText } from '@skymarshal/sdk/validation';
 
 // Image processing (browser)
-import { processImage, optimizeForBluesky } from 'skymarshal/image';
+import { processImage, optimizeForBluesky } from '@skymarshal/sdk/image';
 ```
+
+## Development
+
+Node.js 18 or later is required by `package.json`. From the repository root:
+
+```bash
+npm ci
+npm run check
+npm run build
+npm test
+```
+
+The build generates `dist/`, and `npm test` runs the compiled tests, so build first. `prepublishOnly` builds the package before publication. Dependencies are installed from `package-lock.json` rather than stored in Git. The third-party AT Protocol client, `@atproto/api`, and its dependencies retain their own licenses in the npm installation.
+
+## Current Limits
+
+- The test sources import `node:test` and `node:assert`, but Node type declarations are missing from the development dependencies. Type checking and building report these missing declarations until they are supplied.
+- Deletion confirmation and backup storage require caller integration. `batchDelete()` and `deleteFromRemote()` call the remote API directly.
+- `BackupService.exportRepo()` downloads raw CAR data, but record counts and categories are estimates from text scanning. Its category option does not filter the downloaded repository.
+- `parseCarFile()` is a placeholder text scanner, not a CAR decoder. It returns empty CIDs and record values, so its output is insufficient for restoring a repository with `importRecords()`.
+- `listBackups()` returns an empty array and requires external storage integration. `getBackupInfo()` returns an empty revision string.
 
 ## TypeScript Support
 
@@ -486,16 +503,16 @@ import type {
   DeletionOptions,
   DeletionResult,
   ParsedAtUri,
-} from 'skymarshal';
+} from '@skymarshal/sdk';
 ```
 
 ## Related Projects
 
-- **[@atproto/api](https://www.npmjs.com/package/@atproto/api)** — AT Protocol client (peer dependency)
-- **[skymarshal](https://github.com/lukeslp/skymarshal)** — Python CLI version
-- **[bluedrop](https://github.com/lukeslp/bluedrop)** — browser extension for DMs, Zen Mode, and dark mode
-- **[bsky-firehose-anonymized-dec-2025](https://github.com/lukeslp/bsky-firehose-anonymized-dec-2025)** — dataset: 101K anonymized Bluesky posts
+- **[@atproto/api](https://www.npmjs.com/package/@atproto/api)** - AT Protocol client (peer dependency)
+- **[skymarshal](https://github.com/lukeslp/skymarshal)** - Python CLI version
+- **[bluedrop](https://github.com/lukeslp/bluedrop)** - browser extension for DMs, Zen Mode, and dark mode
+- **[bsky-firehose-anonymized-dec-2025](https://github.com/lukeslp/bsky-firehose-anonymized-dec-2025)** - dataset: 101K anonymized Bluesky posts
 
 ## License
 
-MIT © Luke Steuber
+MIT. See [LICENSE](LICENSE).

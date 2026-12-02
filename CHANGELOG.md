@@ -240,16 +240,16 @@ Ported from Python (bluebeam.py, blueye.py, bluefry.py) with **zero dependencies
 - **Types**: `EngagementMetrics` (includes cachedAt, expiresAt, source)
 
 #### DeletionManager (`managers/deletion.ts`)
-**Safe deletion workflows** with confirmation and backup support
+**Remote deletion workflows** with previews and progress tracking
 
 - **Core Methods**:
-  - `safeDelete()` - Main entry point with options (confirmation, backup, remote deletion)
+  - `safeDelete()` - Remote deletion; pending confirmation and automatic backup requests reject before deletion
   - `deleteFromRemote()` - Delete from Bluesky API (handles 404 gracefully)
   - `batchDelete()` - Process multiple deletions with progress tracking
   - `parseAtUri()` - AT-URI parser with validation
   - `previewDeletion()` - Dry run for confirmation dialogs
-- **Options**: `DeletionOptions` (confirmationRequired, deleteFromRemote, createBackup, backupName)
-- **Results**: `DeletionResult` (success count, failed count, errors array, backupId)
+- **Options**: `DeletionOptions`; confirmation and backup must be handled externally. `backupName` is reserved and unused.
+- **Results**: `DeletionResult` (success count, failed count, errors array); `backupId` is reserved and never set
 - **Error Handling**:
   - `ValidationError` - Invalid AT-URI format
   - `NetworkError` - API failures with status codes
@@ -361,9 +361,10 @@ Ported from Python (bluebeam.py, blueye.py, bluefry.py) with **zero dependencies
   - Engagement presets: dead, bombers, mid, bangers, viral
 
 #### New Services
-- **BackupService** - CAR file backup and restore
+- **BackupService** - Raw CAR export and import of supplied records
   - `exportRepo()`, `downloadBackup()` - Repository backup
-  - `parseCarFile()`, `importRecords()` - CAR file handling
+  - `parseCarFile()` - Placeholder text scanner with empty CIDs and values, insufficient for restore
+  - `importRecords()` - Import caller-supplied records; not a complete CAR restore workflow
   - `getBackupInfo()` - Backup metadata
 
 - **VisionService** - Vision model alt text generation

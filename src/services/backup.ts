@@ -1,12 +1,13 @@
 /**
- * BackupService - CAR file backup and restore operations
- * @module skymarshal-core/services/backup
+ * BackupService - Raw CAR export and import of caller-supplied records
+ * @module @skymarshal/sdk/backup
  */
 
 import { AtpAgent } from '@atproto/api';
 
 /** Backup options */
 export interface BackupOptions {
+  /** Reserved; exportRepo currently downloads the entire repository */
   categories?: ('posts' | 'likes' | 'reposts' | 'follows' | 'blocks')[];
   onProgress?: (progress: BackupProgress) => void;
 }
@@ -25,7 +26,9 @@ export interface BackupResult {
   data: Uint8Array;
   did: string;
   timestamp: string;
+  /** Estimate from text scanning, not a decoded CAR record count */
   recordCount: number;
+  /** Collection names detected by text scanning; may be incomplete */
   categories: string[];
 }
 
@@ -53,7 +56,7 @@ export interface ImportResult {
   errors: string[];
 }
 
-/** Parsed CAR record */
+/** Record for import; the placeholder parser does not populate cid or value */
 export interface CarRecord {
   uri: string;
   cid: string;
@@ -63,7 +66,8 @@ export interface CarRecord {
 }
 
 /**
- * BackupService - Handles CAR file backup and restore operations
+ * Downloads raw CAR data and imports supplied records.
+ * CAR decoding and persistent backup management are not implemented.
  */
 export class BackupService {
   private agent: AtpAgent;
@@ -153,8 +157,8 @@ export class BackupService {
   }
 
   /**
-   * Parse CAR file data (simplified parser)
-   * Note: Full CAR parsing requires cbor and multiformats libraries
+   * Scan raw data for AT-URI strings without decoding CAR records.
+   * Returned records contain empty CIDs and values and cannot restore a repository.
    * @param data - CAR file data
    */
   parseCarFile(data: Uint8Array): CarRecord[] {
@@ -189,7 +193,8 @@ export class BackupService {
   }
 
   /**
-   * Import records from parsed CAR data
+   * Import caller-supplied records with complete values.
+   * The placeholder parseCarFile output is insufficient for restoration.
    * @param records - Parsed CAR records
    * @param options - Import options
    */
@@ -281,7 +286,7 @@ export class BackupService {
   }
 
   /**
-   * Get backup metadata without downloading full CAR
+   * Get backup metadata without downloading full CAR; rev is currently empty
    * @param did - User DID
    */
   async getBackupInfo(did?: string): Promise<{
@@ -303,8 +308,8 @@ export class BackupService {
   }
 
   /**
-   * List available backups (if stored externally)
-   * This is a placeholder for backup management
+   * Placeholder for backup management; always returns an empty array.
+   * Listing saved backups requires external storage integration.
    */
   listBackups(): { filename: string; timestamp: string; size: number }[] {
     // In a real implementation, this would list backups from storage

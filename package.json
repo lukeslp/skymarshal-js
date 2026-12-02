@@ -195,8 +195,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/lukeslp/skymarshal-js",
-    "directory": "packages/core"
+    "url": "https://github.com/lukeslp/skymarshal-js"
   },
   "homepage": "https://github.com/lukeslp/skymarshal-js#readme",
   "bugs": {

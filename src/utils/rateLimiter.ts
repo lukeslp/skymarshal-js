@@ -81,7 +81,7 @@ export class RateLimiter {
   private readonly refillRate: number;
   private readonly refillInterval: number;
   private lastRefill: number;
-  private refillTimer?: NodeJS.Timeout;
+  private refillTimer?: ReturnType<typeof setInterval>;
   private waitQueue: Array<() => void> = [];
 
   /**
@@ -109,8 +109,10 @@ export class RateLimiter {
     }, this.refillInterval);
 
     // Prevent timer from keeping process alive
-    if (this.refillTimer.unref) {
-      this.refillTimer.unref();
+    const timer: unknown = this.refillTimer;
+    if (typeof timer === 'object' && timer !== null &&
+        'unref' in timer && typeof timer.unref === 'function') {
+      timer.unref();
     }
   }
 

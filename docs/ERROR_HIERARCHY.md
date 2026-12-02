@@ -1,6 +1,6 @@
 # Error Hierarchy
 
-Complete error handling system for skymarshal-core with retry logic and HTTP status codes.
+Complete error handling system for @skymarshal/sdk with retry logic and HTTP status codes.
 
 ## Overview
 
@@ -24,7 +24,7 @@ All skymarshal errors extend this base class.
 - `cause?: Error` - Original error that caused this error
 
 ```ts
-import { SkymarshalError } from 'skymarshal-core';
+import { SkymarshalError } from '@skymarshal/sdk';
 
 throw new SkymarshalError('Operation failed', 'UNKNOWN_ERROR', {
   statusCode: 500,
@@ -55,7 +55,7 @@ import {
   SkymarshalAuthenticationError,
   SkymarshalNetworkError,
   isRetryableError
-} from 'skymarshal-core';
+} from '@skymarshal/sdk';
 
 try {
   await api.call();
@@ -76,7 +76,7 @@ try {
 ### Rate Limit Handling
 
 ```ts
-import { RateLimitError } from 'skymarshal-core';
+import { RateLimitError } from '@skymarshal/sdk';
 
 try {
   await makeApiCall();
@@ -92,7 +92,7 @@ try {
 ### Network Error with Retry
 
 ```ts
-import { SkymarshalNetworkError, isRetryableError } from 'skymarshal-core';
+import { SkymarshalNetworkError, isRetryableError } from '@skymarshal/sdk';
 
 async function fetchWithRetry(url: string, maxRetries = 3) {
   for (let attempt = 0; attempt < maxRetries; attempt++) {
@@ -112,7 +112,7 @@ async function fetchWithRetry(url: string, maxRetries = 3) {
 ### Validation Error
 
 ```ts
-import { SkymarshalValidationError } from 'skymarshal-core';
+import { SkymarshalValidationError } from '@skymarshal/sdk';
 
 function createPost(text: string) {
   if (!text || text.length === 0) {
@@ -128,7 +128,7 @@ function createPost(text: string) {
 ### Error Chaining
 
 ```ts
-import { SkymarshalNetworkError } from 'skymarshal-core';
+import { SkymarshalNetworkError } from '@skymarshal/sdk';
 
 try {
   await nativeApiCall();
@@ -148,7 +148,7 @@ try {
 Checks if an error is safe to retry.
 
 ```ts
-import { isRetryableError } from 'skymarshal-core';
+import { isRetryableError } from '@skymarshal/sdk';
 
 try {
   await operation();
@@ -174,13 +174,13 @@ These are now **deprecated** in favor of the centralized error hierarchy.
 
 **Old code:**
 ```ts
-import { AuthenticationError } from 'skymarshal-core';
+import { AuthenticationError } from '@skymarshal/sdk';
 // Uses simple Error with no retry logic or status codes
 ```
 
 **New code:**
 ```ts
-import { SkymarshalAuthenticationError } from 'skymarshal-core';
+import { SkymarshalAuthenticationError } from '@skymarshal/sdk';
 // Uses enhanced error with code, statusCode, retryable, and cause
 ```
 
@@ -292,7 +292,7 @@ function handleError(error: unknown) {
 ## Testing
 
 ```ts
-import { SkymarshalValidationError, isRetryableError } from 'skymarshal-core';
+import { SkymarshalValidationError, isRetryableError } from '@skymarshal/sdk';
 
 describe('Error handling', () => {
   it('should identify validation errors as non-retryable', () => {
