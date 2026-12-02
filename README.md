@@ -455,9 +455,10 @@ npm test
 
 The build generates `dist/`, and `npm test` runs the compiled tests, so build first. `prepublishOnly` builds the package before publication. Dependencies are installed from `package-lock.json` rather than stored in Git. The third-party AT Protocol client, `@atproto/api`, and its dependencies retain their own licenses in the npm installation.
 
+The test directory includes declarations for the Node built-in APIs used by the suites. `npm run check` covers both the SDK and tests without an additional type package.
+
 ## Current Limits
 
-- The test sources import `node:test` and `node:assert`, but Node type declarations are missing from the development dependencies. Type checking and building report these missing declarations until they are supplied.
 - Deletion confirmation and backup storage require caller integration. `batchDelete()` and `deleteFromRemote()` call the remote API directly.
 - `BackupService.exportRepo()` downloads raw CAR data, but record counts and categories are estimates from text scanning. Its category option does not filter the downloaded repository.
 - `parseCarFile()` is a placeholder text scanner, not a CAR decoder. It returns empty CIDs and record values, so its output is insufficient for restoring a repository with `importRecords()`.
