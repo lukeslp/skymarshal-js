@@ -206,21 +206,22 @@ export class DeletionManager {
      * ```
      */
     async safeDelete(uri, options = {}) {
-        const { confirmationRequired = false, deleteFromRemote = true } = options;
+        const { confirmationRequired = false, createBackup = false, deleteFromRemote = true } = options;
         const result = {
             success: 0,
             failed: 0,
             errors: [],
         };
-        // Step 1: If confirmation required, this method should be called again after user confirms
-        // For now, we'll assume confirmation is handled by the UI layer
+        // Call safeDelete again without confirmationRequired after the user confirms.
         if (confirmationRequired) {
-            // In a real implementation, this would return a pending state
-            // and the UI would call safeDelete again without confirmationRequired
             console.warn('Confirmation required - UI should handle this before calling safeDelete');
+            return result;
         }
-        // Note: Backup creation would require access to a backup service
-        // This is left for the implementation layer to handle separately
+        if (createBackup) {
+            result.failed = 1;
+            result.errors.push({ uri, error: 'Backup creation is unavailable' });
+            return result;
+        }
         // Step 2: Delete from remote if requested
         if (deleteFromRemote) {
             try {
