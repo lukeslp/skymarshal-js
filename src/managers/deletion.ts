@@ -19,11 +19,11 @@ import type { ContentItem, ContentType } from '../models/index.js';
  * Options for deletion operations
  */
 export interface DeletionOptions {
-  /** Require confirmation before deletion */
+  /** Return without deleting so the caller can confirm, then call again without it */
   confirmationRequired?: boolean;
   /** Delete from remote Bluesky server (not just local) */
   deleteFromRemote?: boolean;
-  /** Create backup before deletion */
+  /** Not supported yet: safeDelete deletes nothing and reports a failure when true */
   createBackup?: boolean;
   /** Optional name for the backup */
   backupName?: string;
@@ -84,7 +84,7 @@ export class NetworkError extends Error {
  * Deletion Manager
  *
  * Handles safe deletion of content from local and remote storage.
- * Supports batch operations, progress tracking, and automatic backups.
+ * Supports batch operations and progress tracking.
  *
  * @example
  * ```ts
@@ -93,9 +93,8 @@ export class NetworkError extends Error {
  *
  * const deletion = new DeletionManager(auth);
  *
- * // Delete single item with backup
+ * // Delete a single item after the user has confirmed
  * const result = await deletion.safeDelete(uri, {
- *   createBackup: true,
  *   deleteFromRemote: true
  * });
  *
@@ -250,8 +249,9 @@ export class DeletionManager {
    * Safe deletion workflow with confirmation and backup options
    *
    * This is the main entry point for deletion operations. It handles:
-   * 1. Confirmation requirement (returns pending state if needed)
-   * 2. Backup creation (if requested)
+   * 1. Confirmation requirement (returns without deleting; call again
+   *    without confirmationRequired once the user confirms)
+   * 2. Backup creation (not supported yet; deletes nothing and reports failed: 1)
    * 3. Remote deletion (if requested)
    *
    * @param uri - AT-URI of the item to delete
@@ -260,10 +260,8 @@ export class DeletionManager {
    *
    * @example
    * ```ts
-   * // Delete from remote with backup
+   * // Delete from remote once the user has confirmed
    * await safeDelete(uri, {
-   *   createBackup: true,
-   *   backupName: 'Before deletion',
    *   deleteFromRemote: true
    * })
    * ```
