@@ -261,7 +261,7 @@ console.log(`Cache hit rate: ${(stats.hitRate * 100).toFixed(1)}%`);
 
 ### Deletion Manager
 
-Safe deletion workflows with backup support:
+Safe deletion workflows:
 
 ```typescript
 import { DeletionManager } from 'skymarshal/deletion';
@@ -272,12 +272,12 @@ const dm = new DeletionManager(auth.agent);
 const preview = await dm.previewDeletion(postUri);
 console.log(`Will delete: ${preview.uri}`);
 
-// Safe delete with options
-await dm.safeDelete(postUri, {
-  confirmationRequired: true,
-  deleteFromRemote: true,
-  createBackup: true,
-});
+// Safe delete: confirm with the user first, then call safeDelete.
+// With confirmationRequired: true it returns without deleting anything.
+await dm.safeDelete(postUri, { deleteFromRemote: true });
+
+// createBackup is not supported yet: safeDelete deletes nothing and reports
+// failed: 1. Export a backup with BackupService before deleting if you need one.
 
 // Batch delete with progress tracking
 const result = await dm.batchDelete(postUris, {
