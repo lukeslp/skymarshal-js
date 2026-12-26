@@ -176,7 +176,6 @@ top10.forEach((follower, i) => {
 #### Reference Implementation
 
 Based on the follower ranking logic from the bluevibes Flask application:
-- `/home/coolhand/projects/bluevibes/src/app.py` (top_followers route)
 - Uses logarithmic scaling for follower counts
 - Combines ratio and engagement factors for composite score
 - Efficient sorting and filtering for large datasets
